@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Swertres Analyzer — PH Lotto</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:       #f5f0e8;
+  --bg2:      #ede8de;
+  --bg3:      #e3ddd2;
+  --bg4:      #d8d1c4;
+  --ink:      #1a1612;
+  --ink2:     #4a4540;
+  --ink3:     #8a8278;
+  --border:   rgba(26,22,18,0.10);
+  --border2:  rgba(26,22,18,0.18);
+  --red:      #c0392b;
+  --red2:     #e74c3c;
+  --gold:     #b8860b;
+  --gold2:    #d4a017;
+  --teal:     #1a7a6e;
+  --teal2:    #22a08a;
+  --blue:     #1e4d8c;
+  --blue2:    #2563eb;
+  --orange:   #c45e00;
+  --green:    #2d6a2d;
+  --r:        8px;
+  --r2:       14px;
+  --shadow:   0 2px 12px rgba(26,22,18,.08);
+  --shadow2:  0 4px 24px rgba(26,22,18,.12);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── TEXTURE OVERLAY ── */
+body::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    radial-gradient(circle at 80% 20%, rgba(180,140,60,.06) 0%, transparent 55%),
+    radial-gradient(circle at 10% 80%, rgba(26,122,110,.05) 0%, transparent 50%);
+}
+
+/* ── HEADER ── */
+header {
+  position: sticky; top: 0; z-index: 200;
+  background: rgba(245,240,232,.95);
+  backdrop-filter: blur(16px);
+  border-bottom: 1.5px solid var(--border2);
+  padding: 0 2rem;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px;
+  box-shadow: var(--shadow);
+}
+.logo {
+  font-family: 'DM Serif Display', serif;
+  font-size: 20px; letter-spacing: -.3px; color: var(--ink);
+  display: flex; align-items: baseline; gap: 8px;
+}
+.logo-accent { color: var(--red); font-style: italic; }
+.logo-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--ink3);
+  border: 1px solid var(--border2);
+  padding: 3px 10px; border-radius: 20px;
+  background: var(--bg2);
+}
+.draw-time {
+  display: flex; gap: 6px;
+}
+.dt-pill {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px;
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--ink2);
+}
+.dt-pill.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* ── LAYOUT ── */
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 64px); }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--bg2);
+  border-right: 1.5px solid var(--border);
+  padding: 1.5rem 1rem;
+  position: sticky; top: 64px;
+  height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+.s-section { margin-bottom: 1.5rem; }
+.s-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 2px;
+  color: var(--ink3); text-transform: uppercase;
+  margin: 0 0 8px 10px; display: block;
+}
+.nav-btn {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; text-align: left;
+  background: transparent; border: none;
+  padding: 9px 12px; border-radius: var(--r);
+  cursor: pointer; color: var(--ink2);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  transition: all .15s; margin-bottom: 2px;
+  border-left: 3px solid transparent;
+}
+.nav-btn:hover { background: var(--bg3); color: var(--ink); }
+.nav-btn.active { background: var(--bg3); color: var(--red); border-left-color: var(--red); font-weight: 600; }
+.nav-btn svg { width: 15px; height: 15px; flex-shrink: 0; opacity: .5; }
+.nav-btn.active svg { opacity: 1; }
+.nav-sep { height: 1px; background: var(--border); margin: 10px 0; }
+
+/* ── DRAW TIME FILTER ── */
+.time-filter {
+  display: flex; gap: 4px; flex-direction: column;
+}
+.tf-btn {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 8px 12px;
+  background: transparent; border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer;
+  font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+  color: var(--ink2); transition: all .15s;
+}
+.tf-btn:hover { background: var(--bg3); }
+.tf-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.tf-cnt { font-size: 10px; opacity: .6; }
+
+/* ── MAIN ── */
+main { padding: 2rem; overflow-y: auto; max-width: 1100px; position: relative; z-index: 1; }
+.page { display: none; }
+.page.active { display: block; animation: fadeUp .25s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── PAGE HEADER ── */
+.ph { margin-bottom: 1.75rem; }
+.ph-eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--red); text-transform: uppercase; margin-bottom: 6px; }
+.ph-title { font-family: 'DM Serif Display', serif; font-size: 30px; letter-spacing: -.5px; color: var(--ink); margin-bottom: 6px; }
+.ph-sub { font-size: 13px; color: var(--ink2); line-height: 1.6; max-width: 600px; }
+
+/* ── CARDS ── */
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.card-title {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px; font-weight: 600; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--ink3);
+  display: flex; align-items: center; gap: 8px;
+}
+.ct-bar {
+  width: 3px; height: 14px; border-radius: 2px;
+  background: var(--red); flex-shrink: 0;
+}
+
+/* ── DISCUSSION BOXES ── */
+.discuss {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-left: 4px solid var(--teal);
+  border-radius: var(--r);
+  padding: 1rem 1.25rem;
+  margin-top: 12px;
+}
+.discuss-head {
+  font-family: 'DM Serif Display', serif;
+  font-size: 14px; color: var(--teal);
+  margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+}
+.discuss p {
+  font-size: 13px; color: var(--ink2); line-height: 1.75;
+  margin-bottom: 8px;
+}
+.discuss p:last-child { margin-bottom: 0; }
+.discuss strong { color: var(--ink); font-weight: 600; }
+.discuss.warn { border-left-color: var(--gold); }
+.discuss.warn .discuss-head { color: var(--gold); }
+.discuss.info { border-left-color: var(--blue); }
+.discuss.info .discuss-head { color: var(--blue); }
+.discuss.red { border-left-color: var(--red); }
+.discuss.red .discuss-head { color: var(--red); }
+
+/* ── METRIC GRID ── */
+.mgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 12px; margin-bottom: 1.25rem; }
+.metric {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: var(--r); padding: .9rem 1rem;
+  box-shadow: var(--shadow);
+}
+.m-l { font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--ink3); margin-bottom: 5px; }
+.m-v { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--ink); line-height: 1; }
+.m-s { font-size: 11px; color: var(--ink3); margin-top: 3px; }
+.metric.red { border-left: 3px solid var(--red); } .metric.red .m-v { color: var(--red); }
+.metric.teal { border-left: 3px solid var(--teal); } .metric.teal .m-v { color: var(--teal); }
+.metric.gold { border-left: 3px solid var(--gold); } .metric.gold .m-v { color: var(--gold); }
+.metric.blue { border-left: 3px solid var(--blue); } .metric.blue .m-v { color: var(--blue); }
+.metric.green { border-left: 3px solid var(--green); } .metric.green .m-v { color: var(--green); }
+
+/* ── DIGIT DISPLAY ── */
+.digits-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.digit-box {
+  width: 54px; height: 64px;
+  background: var(--ink); color: var(--bg);
+  border-radius: var(--r); display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-family: 'DM Serif Display', serif;
+  transition: transform .15s, background .15s;
+  cursor: default;
+}
+.digit-box:hover { transform: translateY(-3px); }
+.digit-box .d-num { font-size: 26px; line-height: 1; }
+.digit-box .d-lbl { font-family: 'DM Mono', monospace; font-size: 9px; opacity: .5; margin-top: 3px; letter-spacing: 1px; }
+.digit-box.hot { background: var(--red); }
+.digit-box.warm { background: var(--orange); }
+.digit-box.cold { background: var(--blue); }
+.digit-box.teal { background: var(--teal); }
+.digit-box.gold { background: var(--gold); }
+.digit-sep { font-family: 'DM Serif Display', serif; font-size: 30px; color: var(--border2); }
+
+/* ── COMBO DISPLAY ── */
+.combo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.combo-tag {
+  font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500;
+  padding: 5px 12px; border-radius: var(--r);
+  background: var(--bg2); border: 1px solid var(--border);
+  color: var(--ink2);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.combo-tag .ct-cnt {
+  font-size: 10px; color: var(--bg); background: var(--ink3);
+  padding: 1px 5px; border-radius: 10px;
+}
+.combo-tag.hot .ct-cnt { background: var(--red); }
+.combo-tag.warm .ct-cnt { background: var(--orange); }
+
+/* ── BAR CHART CUSTOM ── */
+.bar-list { display: flex; flex-direction: column; gap: 5px; }
+.bitem { display: flex; align-items: center; gap: 8px; }
+.b-label { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--ink2); width: 26px; text-align: right; flex-shrink: 0; }
+.b-track { flex: 1; height: 10px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+.b-fill { height: 100%; border-radius: 4px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+.b-val { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--ink3); width: 28px; }
+
+/* ── GRID LAYOUTS ── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+
+/* ── INPUTS ── */
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--ink3); display: block; margin-bottom: 6px; }
+input, select, textarea {
+  width: 100%; background: var(--bg);
+  border: 1.5px solid var(--border2); border-radius: var(--r);
+  color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 14px;
+  padding: 10px 14px; outline: none; transition: border-color .15s;
+  margin-bottom: 14px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--red); }
+select option { background: var(--bg); }
+.inp3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 14px; }
+.inp3 input { text-align: center; padding: 12px 4px; font-family: 'DM Mono', monospace; font-size: 24px; font-weight: 500; margin: 0; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 9px 20px; border-radius: var(--r);
+  border: 1.5px solid var(--border2); background: transparent;
+  cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+  color: var(--ink2); transition: all .15s;
+  margin-right: 6px; margin-bottom: 6px;
+}
+.btn:hover { background: var(--bg2); color: var(--ink); }
+.btn.pri { background: var(--red); color: #fff; border-color: var(--red); }
+.btn.pri:hover { background: #a0281c; }
+.btn.sec { background: var(--teal); color: #fff; border-color: var(--teal); }
+.btn.sec:hover { background: #145e54; }
+.btn.ghost { border-color: var(--border2); }
+.btn.dng { color: var(--red); border-color: rgba(192,57,43,.3); }
+.btn.dng:hover { background: rgba(192,57,43,.06); }
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── ALERTS ── */
+.alert { padding: 10px 14px; border-radius: var(--r); font-size: 13px; margin: 8px 0; }
+.alert.ok { background: rgba(45,106,45,.08); border: 1px solid rgba(45,106,45,.25); color: var(--green); }
+.alert.err { background: rgba(192,57,43,.08); border: 1px solid rgba(192,57,43,.25); color: var(--red); }
+.alert.info { background: rgba(30,77,140,.08); border: 1px solid rgba(30,77,140,.25); color: var(--blue); }
+
+/* ── TAGS ── */
+.tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.tag.red { background: rgba(192,57,43,.1); color: var(--red); }
+.tag.teal { background: rgba(26,122,110,.1); color: var(--teal); }
+.tag.gold { background: rgba(184,134,11,.1); color: var(--gold); }
+.tag.blue { background: rgba(30,77,140,.1); color: var(--blue); }
+
+/* ── CHART WRAP ── */
+.cwrap { position: relative; width: 100%; }
+
+/* ── HISTORY TABLE ── */
+.htable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.htable th { text-align: left; padding: 9px 12px; font-size: 10px; color: var(--ink3); border-bottom: 1.5px solid var(--border); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.htable td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; }
+.htable tr:hover td { background: var(--bg); }
+.htable tr:last-child td { border: none; }
+
+/* ── PICK BOX ── */
+.pick-result {
+  display: flex; gap: 12px; align-items: center;
+  padding: 1.5rem; justify-content: center;
+  background: var(--ink); border-radius: var(--r2);
+  margin: 16px 0;
+}
+.pick-d {
+  width: 72px; height: 90px;
+  background: #fff; border-radius: var(--r);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Serif Display', serif; font-size: 38px; color: var(--ink);
+  box-shadow: 0 4px 20px rgba(0,0,0,.25);
+}
+.pick-sep { font-family: 'DM Serif Display', serif; font-size: 40px; color: rgba(255,255,255,.2); }
+
+/* ── GAP CELLS ── */
+.gap-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; }
+.gap-cell { background: #fff; border: 1px solid var(--border); border-radius: var(--r); padding: 10px 6px; text-align: center; box-shadow: var(--shadow); }
+.gc-n { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--ink); }
+.gc-g { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--ink3); margin-top: 3px; }
+.gap-cell.over { border-color: var(--red); background: rgba(192,57,43,.05); } .gap-cell.over .gc-n { color: var(--red); }
+.gap-cell.rec { border-color: var(--teal); background: rgba(26,122,110,.05); } .gap-cell.rec .gc-n { color: var(--teal); }
+
+/* ── SUM TYPE BADGE ── */
+.sum-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-family: 'DM Mono', monospace; font-size: 11px; margin-left: 6px; }
+.sum-badge.low { background: rgba(30,77,140,.1); color: var(--blue); }
+.sum-badge.mid { background: rgba(45,106,45,.1); color: var(--green); }
+.sum-badge.high { background: rgba(192,57,43,.1); color: var(--red); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: var(--border); margin: 1.25rem 0; }
+
+/* ── PAGINATOR ── */
+.pager { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* ── COMBO TYPE CARD ── */
+.type-card {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 1rem;
+  text-align: center;
+}
+.type-card .tc-num { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--ink); }
+.type-card .tc-lbl { font-size: 11px; color: var(--ink3); margin-top: 4px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.type-card .tc-sub { font-size: 12px; color: var(--ink2); margin-top: 6px; }
+
+@media (max-width:900px) {
+  .g2,.g3 { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  main { padding: 1rem; }
+  .gap-grid { grid-template-columns: repeat(5,1fr); }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-accent">Swertres</span> Analyzer
+    <span class="logo-tag">EZ2 · 3D · PCSO</span>
+  </div>
+  <div class="draw-time" id="draw-times">
+    <div class="dt-pill" data-t="all">All Draws</div>
+    <div class="dt-pill" data-t="11AM">11AM</div>
+    <div class="dt-pill" data-t="4PM">4PM</div>
+    <div class="dt-pill" data-t="9PM">9PM</div>
+  </div>
+</header>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="s-section">
+    <span class="s-label">Pages</span>
+    <button class="nav-btn active" onclick="showPage('overview',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview
+    </button>
+    <button class="nav-btn" onclick="showPage('digits',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Digit Frequency
+    </button>
+    <button class="nav-btn" onclick="showPage('position',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>Position Analysis
+    </button>
+    <button class="nav-btn" onclick="showPage('combos',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg>Combinations
+    </button>
+    <button class="nav-btn" onclick="showPage('patterns',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Patterns &amp; Sums
+    </button>
+    <button class="nav-btn" onclick="showPage('gaps',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>Gap Analysis
+    </button>
+    <button class="nav-btn" onclick="showPage('pairs',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Pair Co-occurrence
+    </button>
+    <button class="nav-btn" onclick="showPage('pick',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="16 3 12 7 8 3"/></svg>Quick Pick
+    </button>
+    <button class="nav-btn" onclick="showPage('add',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Add Result
+    </button>
+    <button class="nav-btn" onclick="showPage('history',this)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9A9.75 9.75 0 0 0 5.26 5.26L3 8"/><path d="M3 3v5h5"/><polyline points="12 7 12 12 15 15"/></svg>History
+    </button>
+  </div>
+
+  <div class="nav-sep"></div>
+  <span class="s-label">Draw Time Filter</span>
+  <div class="time-filter">
+    <button class="tf-btn active" onclick="setTimeFilter('all',this)">All Times <span class="tf-cnt" id="cnt-all"></span></button>
+    <button class="tf-btn" onclick="setTimeFilter('11AM',this)">11AM Draw <span class="tf-cnt" id="cnt-11AM"></span></button>
+    <button class="tf-btn" onclick="setTimeFilter('4PM',this)">4PM Draw <span class="tf-cnt" id="cnt-4PM"></span></button>
+    <button class="tf-btn" onclick="setTimeFilter('9PM',this)">9PM Draw <span class="tf-cnt" id="cnt-9PM"></span></button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+<!-- ══ OVERVIEW ══ -->
+<div id="page-overview" class="page active">
+  <div class="ph">
+    <div class="ph-eyebrow">PCSO · Swertres / 3-Digit Lotto</div>
+    <div class="ph-title">Statistical Overview</div>
+    <div class="ph-sub">Complete analysis of all recorded Swertres draws — filtered by draw time if selected</div>
+  </div>
+  <div class="mgrid" id="ov-metrics"></div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar"></span>Draw Sum Trend — last 40 draws</div>
+      <div class="cwrap" style="height:180px;"><canvas id="c-trend"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Result Type Distribution</div>
+      <div class="cwrap" style="height:180px;"><canvas id="c-type-pie"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Top 10 Most Common Combinations</div>
+    <div id="ov-combos" class="combo-grid"></div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">📖 What is Swertres / 3-Digit Lotto?</div>
+    <p>Swertres (also written as Suertres) is the Philippines' most popular 3-digit daily lotto game run by PCSO. Players pick a 3-digit number from <strong>000 to 999</strong> — a total of 1,000 possible combinations. Draws happen <strong>three times daily</strong>: at 11AM, 4PM, and 9PM, Monday through Sunday.</p>
+    <p>Players can bet in two ways: <strong>Straight</strong> (exact order — pays ₱4,500 for ₱10 bet) or <strong>Rambolito</strong> (any order — lower payout but easier to win). The simplicity and low bet cost (₱10 minimum) makes it widely played across the Philippines.</p>
+  </div>
+  <div class="discuss warn">
+    <div class="discuss-head">⚠ The Mathematics of Swertres</div>
+    <p>Each draw is <strong>completely independent</strong>. The probability of any specific 3-digit combination winning straight is exactly <strong>1 in 1,000 (0.1%)</strong>, every single draw, regardless of history. This does not change no matter what has happened before.</p>
+    <p>The analysis tools in this app describe <strong>historical patterns only</strong>. They are useful for studying the game and satisfying curiosity — but they cannot improve your odds. Any claim of predicting Swertres with significant accuracy is mathematically false.</p>
+  </div>
+</div>
+
+<!-- ══ DIGIT FREQUENCY ══ -->
+<div id="page-digits" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 01</div>
+    <div class="ph-title">Digit Frequency</div>
+    <div class="ph-sub">How often each digit (0–9) appears in the full result, and in each position individually</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar"></span>Overall Digit Frequency (all positions combined)</div>
+    <div class="cwrap" style="height:220px;"><canvas id="c-dig-all"></canvas></div>
+    <div id="dig-all-bars" class="bar-list" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">📊 Understanding Overall Digit Frequency</div>
+    <p>In every Swertres draw, 3 digits are selected (one per position). Across many draws, each digit 0–9 <strong>should appear roughly equally</strong> — about 10% of the time — because the game is designed to be random. Small deviations from 10% are normal statistical noise and will shrink toward even distribution as the sample size grows.</p>
+    <p>If you see digit 7 appearing 12% of the time instead of 10%, this is not evidence it's "lucky." With thousands of draws, it will regress toward 10%. The deviation you see is a property of <strong>finite sample randomness</strong>, not a predictable bias.</p>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--red)"></span>Position 1 (Hundreds)</div>
+      <div class="cwrap" style="height:180px;"><canvas id="c-pos1"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Position 2 (Tens)</div>
+      <div class="cwrap" style="height:180px;"><canvas id="c-pos2"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Position 3 (Units)</div>
+      <div class="cwrap" style="height:180px;"><canvas id="c-pos3"></canvas></div>
+    </div>
+  </div>
+
+  <div class="discuss info">
+    <div class="discuss-head">🔢 Position-by-Position Analysis</div>
+    <p>Swertres is a <strong>positional game</strong> — the digit in each position is drawn independently. Position 1 (hundreds), Position 2 (tens), and Position 3 (units) each draw from 0–9 separately. This means position-level analysis has more meaning than in 6-ball lotto, where ball order doesn't matter.</p>
+    <p>Ideally, each digit appears ~10% of the time in each position independently. When a digit appears more often in, say, Position 3, the deviation is still just statistical noise — but it's <strong>specific to that draw position</strong>, which is a more refined observation than overall frequency alone.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Hot &amp; Cold Digits — last 30 draws</div>
+    <div style="margin-bottom:12px;">
+      <p style="font-size:12px;color:var(--ink3);margin-bottom:8px;">Most frequent in last 30 draws</p>
+      <div class="digits-row" id="hot-digits"></div>
+    </div>
+    <div class="divider"></div>
+    <div>
+      <p style="font-size:12px;color:var(--ink3);margin-bottom:8px;">Least frequent in last 30 draws</p>
+      <div class="digits-row" id="cold-digits"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ POSITION ANALYSIS ══ -->
+<div id="page-position" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 02</div>
+    <div class="ph-title">Position Analysis</div>
+    <div class="ph-sub">Deep dive into what digits appear at each of the three positions — independently analyzed</div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--red)"></span>Position 1 — Top Digits</div>
+      <div id="pos1-top" class="bar-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Position 2 — Top Digits</div>
+      <div id="pos2-top" class="bar-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Position 3 — Top Digits</div>
+      <div id="pos3-top" class="bar-list"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Position Heatmap — digit vs position frequency</div>
+    <div class="cwrap" style="height:240px;"><canvas id="c-heatmap"></canvas></div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">🎯 How to Read Position Data</div>
+    <p>The heatmap shows each digit (0–9) on the X axis, and each position (1, 2, 3) as a grouped bar. A perfectly random game would show all bars at the same height for each digit within each position. <strong>Deviations are normal</strong> — in a 1,000-draw dataset you'd expect standard deviations of roughly ±3% from the expected 10%.</p>
+    <p>If you're playing Rambolito, position doesn't matter — any order wins. But for <strong>Straight bets</strong>, knowing which digit historically appeared most in Position 1 vs Position 3 is the most granular analysis you can do. Still, the information is descriptive history, not a forecast.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Consecutive Position Correlation — did the same digit appear in adjacent positions?</div>
+    <div id="pos-corr"></div>
+    <div class="cwrap" style="height:180px;margin-top:12px;"><canvas id="c-pos-corr"></canvas></div>
+  </div>
+
+  <div class="discuss info">
+    <div class="discuss-head">🔗 Position Correlation Explained</div>
+    <p>Position correlation measures how often the <strong>same digit appears in two or more positions</strong> in the same draw (e.g., result 2-2-7 has correlation between Position 1 and 2). In a perfectly random game, there's a <strong>10% chance any two positions share a digit</strong>, because each position independently draws from 0–9.</p>
+    <p>Knowing this helps classify result types: <strong>triple</strong> (all same), <strong>double</strong> (two same), or <strong>all-different</strong>. These types have different Rambolito payouts and win probabilities, making them strategically important for bet-type selection.</p>
+  </div>
+</div>
+
+<!-- ══ COMBINATIONS ══ -->
+<div id="page-combos" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 03</div>
+    <div class="ph-title">Combination Types &amp; Frequency</div>
+    <div class="ph-sub">Classification and frequency of all result types — straight, doubles, triples</div>
+  </div>
+
+  <div class="g3" id="type-cards"></div>
+
+  <div class="discuss">
+    <div class="discuss-head">🎲 The Three Types of Swertres Results</div>
+    <p><strong>All-Different (6-way Rambolito):</strong> All 3 digits are distinct, e.g. 1-2-3. There are 720 such combinations out of 1,000 — a 72% chance any given draw is this type. In Rambolito, 6 possible orders means each wins — but the payout is lower (÷6 of straight).</p>
+    <p><strong>Double (3-way Rambolito):</strong> Two digits are the same, one different, e.g. 1-1-2. There are 270 such combinations (27% of all results). Rambolito covers 3 arrangements, payout is ÷3 of straight.</p>
+    <p><strong>Triple:</strong> All three digits identical, e.g. 5-5-5. Only 10 combinations exist (1% of all results). No Rambolito — you must play it straight. Very rare, but if it comes, payout is full straight: ₱4,500 for ₱10.</p>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar"></span>Most Frequent Combinations (exact/straight)</div>
+      <div id="top-combos" class="combo-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Most Frequent Rambolito Groups</div>
+      <p style="font-size:12px;color:var(--ink3);margin-bottom:10px;">Combinations grouped by their digit set regardless of order</p>
+      <div id="top-rambos" class="combo-grid"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Combination frequency — how many times has each drawn exactly?</div>
+    <div class="cwrap" style="height:200px;"><canvas id="c-combo-freq"></canvas></div>
+    <p id="combo-freq-stats" style="font-size:12px;color:var(--ink3);margin-top:8px;"></p>
+  </div>
+
+  <div class="discuss warn">
+    <div class="discuss-head">⚖ Straight vs Rambolito: Which is Better?</div>
+    <p>This is the most common strategic question in Swertres. The answer depends entirely on probability:</p>
+    <p><strong>Straight:</strong> 1 in 1,000 chance, pays ₱4,500 (₱10 bet). Expected value = ₱4.50 per ₱10 bet (55% loss rate).<br>
+    <strong>Rambolito (6-way):</strong> 6 in 1,000 chance, pays ₱750. Expected value = ₱4.50 per ₱10 bet (same!).<br>
+    <strong>Rambolito (3-way):</strong> 3 in 1,000 chance, pays ₱1,500. Expected value = ₱4.50 per ₱10 bet (same!).</p>
+    <p>The <strong>expected value is mathematically identical</strong> for all bet types. Straight has higher variance (bigger win, less likely). Rambolito has lower variance (smaller win, more likely). Neither has a mathematical edge over the other.</p>
+  </div>
+</div>
+
+<!-- ══ PATTERNS ══ -->
+<div id="page-patterns" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 04</div>
+    <div class="ph-title">Patterns &amp; Sum Analysis</div>
+    <div class="ph-sub">Digit sum, odd/even, low/high, and other compositional patterns across all recorded draws</div>
+  </div>
+
+  <div class="mgrid" id="pat-metrics"></div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar"></span>Sum Distribution (digit sum 0–27)</div>
+      <div class="cwrap" style="height:200px;"><canvas id="c-sum"></canvas></div>
+      <p id="sum-stats" style="font-size:11px;color:var(--ink3);margin-top:8px;"></p>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Odd/Even Count Distribution</div>
+      <div class="cwrap" style="height:200px;"><canvas id="c-oe"></canvas></div>
+      <p id="oe-stats" style="font-size:11px;color:var(--ink3);margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">➕ The Sum Range in Swertres</div>
+    <p>The minimum possible digit sum is <strong>0</strong> (000) and the maximum is <strong>27</strong> (999). However, due to combinatorics, sums near the middle (around 12–15) occur far more often than extreme sums. The <strong>most likely sum is 13 or 14</strong>, each occurring in approximately 75 out of 1,000 combinations — much more common than sum 0 (only 1 combination: 000) or sum 27 (only 1: 999).</p>
+    <p>Some players use this to bias their number selection toward mid-range sums. While this tracks the natural distribution of random draws, it offers no predictive advantage — the probability of each specific combination winning is still exactly 1 in 1,000.</p>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Low / High Digit Count</div>
+      <div class="cwrap" style="height:200px;"><canvas id="c-lh"></canvas></div>
+      <p id="lh-stats" style="font-size:11px;color:var(--ink3);margin-top:8px;"></p>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--orange)"></span>Sum Range Category</div>
+      <div class="cwrap" style="height:200px;"><canvas id="c-sumcat"></canvas></div>
+      <p id="sumcat-stats" style="font-size:11px;color:var(--ink3);margin-top:8px;"></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Last Digit of Sum — repeating pattern?</div>
+    <div class="cwrap" style="height:180px;"><canvas id="c-summod"></canvas></div>
+  </div>
+
+  <div class="discuss info">
+    <div class="discuss-head">📐 Low vs High Digit Breakdown</div>
+    <p>Digits 0–4 are classified as <strong>Low</strong>, digits 5–9 as <strong>High</strong>. In a random draw of 3 digits, the expected split is binomial: pure 3-low or 3-high is less common than mixed draws. The most common split by probability theory is <strong>2-low/1-high or 1-low/2-high</strong> (combined ~75% of all draws), matching what you should see in the chart above.</p>
+    <p>Deviations from these expected proportions in your dataset are the result of sample size — given enough draws, all these proportions stabilize toward their theoretical values.</p>
+  </div>
+</div>
+
+<!-- ══ GAPS ══ -->
+<div id="page-gaps" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 05</div>
+    <div class="ph-title">Gap Analysis</div>
+    <div class="ph-sub">How many draws since each digit last appeared — in each position and overall</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar"></span>Overall Digit Gap — draws since last appearance (any position)</div>
+    <div id="gap-overall" class="gap-grid"></div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink3);margin-top:12px;">
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--red);display:inline-block;"></span>Overdue (&gt;expected gap)</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--teal);display:inline-block;"></span>Appeared recently (≤3 ago)</span>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--red)"></span>Position 1 Gap</div>
+      <div id="gap-p1" class="gap-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Position 2 Gap</div>
+      <div id="gap-p2" class="gap-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Position 3 Gap</div>
+      <div id="gap-p3" class="gap-grid"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Avg gap per digit (overall) — expected vs actual</div>
+    <div class="cwrap" style="height:220px;"><canvas id="c-gap-avg"></canvas></div>
+  </div>
+
+  <div class="discuss warn">
+    <div class="discuss-head">⚠ The Gambler's Fallacy in Swertres</div>
+    <p>If digit 3 hasn't appeared in Position 1 for 20 draws, it does <strong>not</strong> become more likely in the next draw. This belief — that outcomes "balance out" over time — is called the <strong>Gambler's Fallacy</strong>, and it's the most common error in lottery thinking.</p>
+    <p>In Swertres, Position 1 draws from 0–9 with equal probability every single time. The machine has no memory. The expected gap between appearances of any digit in any position is <strong>10 draws</strong> (since each digit appears ~10% of the time). But gaps of 20, 30, or even 50 are not evidence of "due" — they're just normal statistical variance.</p>
+    <p>Gap analysis is genuinely useful for one thing: <strong>understanding variance in a random process</strong>. It's educational, not predictive.</p>
+  </div>
+</div>
+
+<!-- ══ PAIRS ══ -->
+<div id="page-pairs" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Analysis · 06</div>
+    <div class="ph-title">Pair Co-occurrence</div>
+    <div class="ph-sub">Which digit pairs appear together most often — across all positions and within specific positions</div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar"></span>Most Common Digit Pairs (any position)</div>
+      <div id="pair-any" class="combo-grid"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--teal)"></span>Digit Transitions — what follows what?</div>
+      <p style="font-size:12px;color:var(--ink3);margin-bottom:10px;">For each digit in Position 1, what digit most commonly follows in Position 2?</p>
+      <div class="cwrap" style="height:200px;"><canvas id="c-transition"></canvas></div>
+    </div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">🔗 Co-occurrence in a 3-Digit Game</div>
+    <p>In Swertres, a "pair" means two specific digits appearing in the same draw result (across any position). Since each position draws independently, the expected probability of any two specific digits appearing together in one draw is simply <strong>the product of their individual probabilities</strong> — roughly 1% per specific pair per draw.</p>
+    <p>Over many draws, pairs that appeared together most often are identified here. This is <strong>purely coincidental clustering</strong> — in a random system, some pairs will co-occur more than average by chance, just as flipping a coin 100 times might give 55 heads instead of 50. The chart normalizes to "expected" to help you see how far each pair deviates from pure randomness.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--gold)"></span>Digit pair frequency heatmap (0–9 × 0–9)</div>
+    <div class="cwrap" style="height:300px;"><canvas id="c-pair-heat"></canvas></div>
+  </div>
+</div>
+
+<!-- ══ QUICK PICK ══ -->
+<div id="page-pick" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Tools</div>
+    <div class="ph-title">Quick Pick Generator</div>
+    <div class="ph-sub">Cryptographically secure random 3-digit number generation</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar"></span>Your Numbers</div>
+    <div class="pick-result" id="pick-display">
+      <div class="pick-d" id="pd1">?</div>
+      <div class="pick-sep">–</div>
+      <div class="pick-d" id="pd2">?</div>
+      <div class="pick-sep">–</div>
+      <div class="pick-d" id="pd3">?</div>
+    </div>
+    <div id="pick-type-info" style="text-align:center;margin-bottom:12px;font-size:13px;color:var(--ink3);"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn pri" onclick="generatePick()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>New Pick
+      </button>
+      <button class="btn sec" onclick="savePick()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>Save
+      </button>
+      <button class="btn ghost" onclick="genMulti()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Generate 5 Sets
+      </button>
+      <button class="btn dng" onclick="clearSaved()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>Clear
+      </button>
+    </div>
+    <div id="multi-out" style="margin-top:12px;"></div>
+    <div id="saved-out" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Bet Type Reference</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+        <thead><tr>
+          <th style="text-align:left;padding:8px 10px;font-size:10px;color:var(--ink3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px;">Type</th>
+          <th style="text-align:left;padding:8px 10px;font-size:10px;color:var(--ink3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px;">Odds</th>
+          <th style="text-align:left;padding:8px 10px;font-size:10px;color:var(--ink3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px;">₱10 Win</th>
+          <th style="text-align:left;padding:8px 10px;font-size:10px;color:var(--ink3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px;">EV</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;">Straight</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;">1:1,000</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;color:var(--green);">₱4,500</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;color:var(--red);">₱4.50</td></tr>
+          <tr><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;">Rambo 6-way</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;">6:1,000</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;color:var(--green);">₱750</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;color:var(--red);">₱4.50</td></tr>
+          <tr><td style="padding:8px 10px;font-family:'DM Mono',monospace;">Rambo 3-way</td><td style="padding:8px 10px;font-family:'DM Mono',monospace;">3:1,000</td><td style="padding:8px 10px;font-family:'DM Mono',monospace;color:var(--green);">₱1,500</td><td style="padding:8px 10px;font-family:'DM Mono',monospace;color:var(--red);">₱4.50</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="ct-bar" style="background:var(--red)"></span>Probability Facts</div>
+      <div style="font-size:13px;color:var(--ink2);line-height:1.8;">
+        <div>Total combinations: <strong style="font-family:'DM Mono',monospace;">1,000</strong></div>
+        <div>All-different results: <strong style="font-family:'DM Mono',monospace;">720 (72%)</strong></div>
+        <div>Double results: <strong style="font-family:'DM Mono',monospace;">270 (27%)</strong></div>
+        <div>Triple results: <strong style="font-family:'DM Mono',monospace;">10 (1%)</strong></div>
+        <div style="margin-top:8px;">Expected draws per straight win: <strong style="font-family:'DM Mono',monospace;">1,000</strong></div>
+        <div>3 draws/day → avg wait: <strong style="font-family:'DM Mono',monospace;">~333 days</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="discuss">
+    <div class="discuss-head">🎰 Making the Most of Quick Pick</div>
+    <p>The Quick Pick uses <strong>crypto.getRandomValues()</strong> — the same cryptographic randomness used in secure software. This is equivalent in quality to the PCSO drawing machine. Your picked number has exactly <strong>1 in 1,000</strong> chance of winning in the next straight draw.</p>
+    <p>No algorithm, hot/cold analysis, or frequency pattern can improve this probability. The best use of this tool is simply to quickly generate numbers without the mental effort of choosing — and to enjoy the small ritual of the draw without false hope attached to any system.</p>
+  </div>
+</div>
+
+<!-- ══ ADD RESULT ══ -->
+<div id="page-add" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Data Entry</div>
+    <div class="ph-title">Add Draw Result</div>
+    <div class="ph-sub">Enter official PCSO Swertres results to build your analysis database</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--green)"></span>Single Draw Entry</div>
+    <div class="g2" style="gap:14px;">
+      <div>
+        <label class="lbl">Draw Date</label>
+        <input type="date" id="add-date">
+        <label class="lbl">Draw Time</label>
+        <select id="add-time">
+          <option value="11AM">11AM</option>
+          <option value="4PM">4PM</option>
+          <option value="9PM">9PM</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Winning 3-Digit Number</label>
+        <div class="inp3">
+          <input type="number" id="d1" min="0" max="9" placeholder="0" maxlength="1">
+          <input type="number" id="d2" min="0" max="9" placeholder="0" maxlength="1">
+          <input type="number" id="d3" min="0" max="9" placeholder="0" maxlength="1">
+        </div>
+        <p style="font-size:12px;color:var(--ink3);margin-top:-8px;">Enter each digit separately (0–9 each)</p>
+      </div>
+    </div>
+    <button class="btn pri" onclick="addResult()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Add to Database
+    </button>
+    <div id="add-msg"></div>
+    <div id="add-prev"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="ct-bar" style="background:var(--blue)"></span>Bulk CSV Import</div>
+    <p style="font-size:12px;color:var(--ink3);margin-bottom:10px;">Format: <code style="font-family:'DM Mono',monospace;color:var(--red);">YYYY-MM-DD,TIME,D1D2D3</code> or <code style="font-family:'DM Mono',monospace;color:var(--red);">YYYY-MM-DD,TIME,D1,D2,D3</code><br>
+    Example: <code style="font-family:'DM Mono',monospace;">2025-05-15,9PM,347</code> or <code style="font-family:'DM Mono',monospace;">2025-05-15,9PM,3,4,7</code></p>
+    <textarea id="csv-in" rows="7" style="font-family:'DM Mono',monospace;font-size:12px;resize:vertical;" placeholder="2025-05-15,11AM,347&#10;2025-05-15,4PM,028&#10;2025-05-15,9PM,591"></textarea>
+    <button class="btn sec" onclick="importCSV()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      Import CSV
+    </button>
+    <div id="csv-msg"></div>
+  </div>
+
+  <div class="discuss info">
+    <div class="discuss-head">💾 Data Storage</div>
+    <p>All data is stored exclusively in your <strong>browser's localStorage</strong>. Nothing is uploaded, transmitted, or shared. Your database is private to your device and browser. Use the CSV export on the History page to back up your data before clearing browser storage.</p>
+    <p>Tip: You can find official PCSO Swertres results at <strong>pcso.gov.ph</strong> or from PCSO's official Facebook page for manual entry, or paste a full month of results via CSV at once using the bulk importer above.</p>
+  </div>
+</div>
+
+<!-- ══ HISTORY ══ -->
+<div id="page-history" class="page">
+  <div class="ph">
+    <div class="ph-eyebrow">Records</div>
+    <div class="ph-title">Draw History</div>
+    <div class="ph-sub" id="hist-sub"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="text" id="hist-search" placeholder="Filter: e.g. 347 or digit 3" style="width:200px;margin:0;" oninput="histPage=0;renderHistory()">
+        <select id="hist-time-filter" style="width:120px;margin:0;" onchange="histPage=0;renderHistory()">
+          <option value="all">All Times</option>
+          <option value="11AM">11AM</option>
+          <option value="4PM">4PM</option>
+          <option value="9PM">9PM</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn ghost" onclick="exportCSV()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="btn dng" onclick="clearHistory()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          Clear All
+        </button>
+      </div>
+    </div>
+    <table class="htable">
+      <thead><tr>
+        <th>Date</th><th>Time</th><th>Result</th><th>Type</th><th>Sum</th><th>Odd/Even</th>
+      </tr></thead>
+      <tbody id="hist-body"></tbody>
+    </table>
+    <div class="pager" id="hist-pager"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// STATE & CONSTANTS
+// ══════════════════════════════════════════════════════
+let activePage = 'overview';
+let timeFilter = 'all';
+let histPage = 0;
+const PER_PAGE = 40;
+let savedPicks = [];
+const charts = {};
+
+// ══════════════════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════════════════
+function getDraws() {
+  try {
+    const r = localStorage.getItem('sw_draws_v1');
+    if (r) { const d = JSON.parse(r); if (d && d.length > 0) return d; }
+  } catch(e) {}
+  const seed = generateSeed();
+  saveDraws(seed);
+  return seed;
+}
+function saveDraws(draws) {
+  try { localStorage.setItem('sw_draws_v1', JSON.stringify(draws)); } catch(e) {}
+}
+function getFiltered() {
+  const draws = getDraws();
+  if (timeFilter === 'all') return draws;
+  return draws.filter(d => d.time === timeFilter);
+}
+
+function generateSeed() {
+  const draws = [], now = new Date();
+  const times = ['11AM','4PM','9PM'];
+  for (let i = 365; i >= 0; i--) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    const date = d.toISOString().slice(0, 10);
+    times.forEach(t => {
+      const digits = [rDigit(), rDigit(), rDigit()];
+      draws.push({ date, time: t, digits, result: digits.join('') });
+    });
+  }
+  return draws;
+}
+function rDigit() { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % 10; }
+function rPick3() { return [rDigit(), rDigit(), rDigit()]; }
+
+// ══════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════
+function showPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  activePage = name;
+  renderPage();
+}
+function setTimeFilter(t, btn) {
+  timeFilter = t;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateCounts();
+  renderPage();
+}
+function renderPage() {
+  const map = {
+    overview: renderOverview, digits: renderDigits, position: renderPosition,
+    combos: renderCombos, patterns: renderPatterns, gaps: renderGaps,
+    pairs: renderPairs, pick: renderPick, add: () => {},
+    history: renderHistory
+  };
+  if (map[activePage]) map[activePage]();
+}
+
+// ══════════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════════
+function mkChart(id, cfg) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  const el = document.getElementById(id); if (!el) return;
+  charts[id] = new Chart(el, cfg);
+}
+const CD = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: {
+    x: { ticks: { color: '#8a8278', font: { size: 10 }, maxTicksLimit: 15 }, grid: { color: 'rgba(26,22,18,.06)' } },
+    y: { ticks: { color: '#8a8278', font: { size: 10 } }, grid: { color: 'rgba(26,22,18,.06)' } }
+  }
+};
+function cc(o={}) { return { ...JSON.parse(JSON.stringify(CD)), ...o }; }
+
+function digitFreq(draws, pos) {
+  // pos: null = all, 0/1/2 = specific position
+  const f = new Array(10).fill(0);
+  draws.forEach(d => {
+    if (pos === null || pos === undefined) {
+      d.digits.forEach(x => f[x]++);
+    } else {
+      f[d.digits[pos]]++;
+    }
+  });
+  return f;
+}
+function resultType(digits) {
+  const u = new Set(digits).size;
+  if (u === 1) return 'triple';
+  if (u === 2) return 'double';
+  return 'all-diff';
+}
+function digitSum(digits) { return digits.reduce((a,b)=>a+b,0); }
+
+function updateCounts() {
+  const all = getDraws();
+  ['all','11AM','4PM','9PM'].forEach(t => {
+    const el = document.getElementById('cnt-' + t);
+    if (el) el.textContent = t === 'all' ? all.length : all.filter(d=>d.time===t).length;
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════════════════════
+function renderOverview() {
+  const draws = getFiltered();
+  const all = getDraws();
+  const types = draws.reduce((a,d)=>{ const t=resultType(d.digits); a[t]=(a[t]||0)+1; return a; }, {});
+  const sums = draws.map(d=>digitSum(d.digits));
+  const avgSum = draws.length ? (sums.reduce((a,b)=>a+b,0)/sums.length).toFixed(1) : 0;
+  const allF = digitFreq(draws, null);
+  const mostFreqD = allF.indexOf(Math.max(...allF));
+  const comboFreq = {};
+  draws.forEach(d => { comboFreq[d.result] = (comboFreq[d.result]||0)+1; });
+  const maxRepeat = Math.max(...Object.values(comboFreq), 1);
+
+  document.getElementById('ov-metrics').innerHTML = `
+    <div class="metric red"><div class="m-l">Total Draws</div><div class="m-v">${draws.length}</div><div class="m-s">${timeFilter==='all'?'All times':timeFilter+' draws'}</div></div>
+    <div class="metric teal"><div class="m-l">Unique Results</div><div class="m-v">${Object.keys(comboFreq).length}</div><div class="m-s">Of 1,000 possible</div></div>
+    <div class="metric gold"><div class="m-l">Avg Digit Sum</div><div class="m-v">${avgSum}</div><div class="m-s">Expected: ~13.5</div></div>
+    <div class="metric blue"><div class="m-l">Most Frequent Digit</div><div class="m-v">${mostFreqD}</div><div class="m-s">${allF[mostFreqD]} appearances</div></div>
+    <div class="metric green"><div class="m-l">All-Different %</div><div class="m-v">${draws.length?Math.round((types['all-diff']||0)/draws.length*100):0}%</div><div class="m-s">Expected: ~72%</div></div>
+    <div class="metric"><div class="m-l">Max Repeats</div><div class="m-v">${maxRepeat}</div><div class="m-s">Same combo, most seen</div></div>
+  `;
+
+  // Trend
+  const last40 = draws.slice(-40);
+  mkChart('c-trend', {type:'line', data:{
+    labels: last40.map(d=>d.date.slice(5)+'·'+d.time.replace('AM','').replace('PM','')),
+    datasets:[{
+      data: last40.map(d=>digitSum(d.digits)),
+      borderColor:'#c0392b', backgroundColor:'rgba(192,57,43,.06)',
+      borderWidth:2, pointRadius:0, fill:true, tension:.4
+    },{
+      data: last40.map(()=>13.5),
+      borderColor:'rgba(26,122,110,.5)', borderWidth:1, borderDash:[4,4], pointRadius:0
+    }]
+  }, options:cc({plugins:{legend:{display:false}}})});
+
+  // Type pie
+  mkChart('c-type-pie', {type:'doughnut', data:{
+    labels:['All-Different','Double','Triple'],
+    datasets:[{data:[types['all-diff']||0, types['double']||0, types['triple']||0],
+    backgroundColor:['rgba(26,122,110,.7)','rgba(30,77,140,.7)','rgba(192,57,43,.7)'],
+    borderWidth:2, borderColor:'#fff'}]
+  }, options:{...cc(), plugins:{legend:{display:true, labels:{color:'#4a4540',font:{size:11},boxWidth:12}}}}});
+
+  // Top combos
+  const top10 = Object.entries(comboFreq).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  document.getElementById('ov-combos').innerHTML = top10.map(([k,v],i)=>`
+    <span class="combo-tag ${i<3?'hot':i<7?'warm':''}">${k}<span class="ct-cnt">${v}×</span></span>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// DIGITS
+// ══════════════════════════════════════════════════════
+function renderDigits() {
+  const draws = getFiltered();
+  const COLORS10 = ['#1a7a6e','#c0392b','#1e4d8c','#b8860b','#c45e00','#2d6a2d','#6b21a8','#0e7490','#92400e','#166534'];
+
+  // All positions combined
+  const f = digitFreq(draws, null);
+  const maxF = Math.max(...f);
+  mkChart('c-dig-all', {type:'bar', data:{
+    labels:[0,1,2,3,4,5,6,7,8,9],
+    datasets:[{data:f, backgroundColor:COLORS10.map(c=>c+'bb'), borderRadius:5}]
+  }, options:cc()});
+
+  const barsHtml = f.map((v,i)=>{
+    const pct = maxF ? Math.round(v/maxF*100) : 0;
+    const expected = draws.length*3/10;
+    const diff = v - expected;
+    const col = v >= maxF*0.8 ? '#c0392b' : v >= maxF*0.5 ? '#c45e00' : '#1e4d8c';
+    return `<div class="bitem">
+      <span class="b-label">${i}</span>
+      <div class="b-track"><div class="b-fill" style="width:${pct}%;background:${col}"></div></div>
+      <span class="b-val">${v}</span>
+      <span style="font-size:10px;color:${diff>0?'var(--red)':'var(--blue)'};font-family:'DM Mono',monospace;width:40px;">${diff>0?'+':''}${diff.toFixed(0)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('dig-all-bars').innerHTML = barsHtml;
+
+  // Per-position charts
+  [0,1,2].forEach((pos,pi) => {
+    const pf = digitFreq(draws, pos);
+    const maxPF = Math.max(...pf)||1;
+    const posColors = ['rgba(192,57,43,.7)','rgba(26,122,110,.7)','rgba(30,77,140,.7)'];
+    mkChart('c-pos'+(pi+1), {type:'bar', data:{
+      labels:[0,1,2,3,4,5,6,7,8,9],
+      datasets:[{data:pf, backgroundColor:posColors[pi], borderRadius:4}]
+    }, options:cc()});
+  });
+
+  // Hot/cold last 30
+  const last30 = draws.slice(-30);
+  const rf = digitFreq(last30, null);
+  const sortedD = [0,1,2,3,4,5,6,7,8,9].sort((a,b)=>rf[b]-rf[a]);
+  const hot5 = sortedD.slice(0,5), cold5 = sortedD.slice(-5);
+  document.getElementById('hot-digits').innerHTML = hot5.map(d=>
+    `<div class="digit-box ${rf[d]>last30.length*3/10*1.2?'hot':'warm'}" title="${rf[d]} times in last 30"><div class="d-num">${d}</div><div class="d-lbl">HOT</div></div>`
+  ).join('');
+  document.getElementById('cold-digits').innerHTML = cold5.map(d=>
+    `<div class="digit-box cold" title="${rf[d]} times in last 30"><div class="d-num">${d}</div><div class="d-lbl">COLD</div></div>`
+  ).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// POSITION
+// ══════════════════════════════════════════════════════
+function renderPosition() {
+  const draws = getFiltered();
+  [0,1,2].forEach((pos,pi) => {
+    const pf = digitFreq(draws, pos);
+    const maxPF = Math.max(...pf)||1;
+    const id = ['pos1-top','pos2-top','pos3-top'][pi];
+    const col = ['#c0392b','#1a7a6e','#1e4d8c'][pi];
+    document.getElementById(id).innerHTML = [0,1,2,3,4,5,6,7,8,9].map(d=>{
+      const pct = Math.round(pf[d]/maxPF*100);
+      return `<div class="bitem"><span class="b-label">${d}</span><div class="b-track"><div class="b-fill" style="width:${pct}%;background:${col}"></div></div><span class="b-val">${pf[d]}</span></div>`;
+    }).join('');
+  });
+
+  // Heatmap grouped bar
+  const p1f = digitFreq(draws,0), p2f = digitFreq(draws,1), p3f = digitFreq(draws,2);
+  mkChart('c-heatmap', {type:'bar', data:{
+    labels:[0,1,2,3,4,5,6,7,8,9],
+    datasets:[
+      {label:'Position 1',data:p1f,backgroundColor:'rgba(192,57,43,.65)',borderRadius:3},
+      {label:'Position 2',data:p2f,backgroundColor:'rgba(26,122,110,.65)',borderRadius:3},
+      {label:'Position 3',data:p3f,backgroundColor:'rgba(30,77,140,.65)',borderRadius:3}
+    ]
+  }, options:{...cc(), plugins:{legend:{display:true, labels:{color:'#4a4540',font:{size:11},boxWidth:12}}}}});
+
+  // Position correlation
+  const same12 = draws.filter(d=>d.digits[0]===d.digits[1]).length;
+  const same23 = draws.filter(d=>d.digits[1]===d.digits[2]).length;
+  const same13 = draws.filter(d=>d.digits[0]===d.digits[2]).length;
+  const n = draws.length || 1;
+  const exp = Math.round(n*0.1);
+  document.getElementById('pos-corr').innerHTML = `
+    <div class="g3" style="margin:0;">
+      <div class="type-card"><div class="tc-num">${same12}</div><div class="tc-lbl">P1 = P2</div><div class="tc-sub">${(same12/n*100).toFixed(1)}% (exp. 10%)</div></div>
+      <div class="type-card"><div class="tc-num">${same23}</div><div class="tc-lbl">P2 = P3</div><div class="tc-sub">${(same23/n*100).toFixed(1)}% (exp. 10%)</div></div>
+      <div class="type-card"><div class="tc-num">${same13}</div><div class="tc-lbl">P1 = P3</div><div class="tc-sub">${(same13/n*100).toFixed(1)}% (exp. 10%)</div></div>
+    </div>`;
+  mkChart('c-pos-corr', {type:'bar', data:{
+    labels:['P1=P2','P2=P3','P1=P3','Expected'],
+    datasets:[{data:[same12,same23,same13,exp], backgroundColor:['rgba(192,57,43,.7)','rgba(26,122,110,.7)','rgba(30,77,140,.7)','rgba(184,134,11,.5)'], borderRadius:6}]
+  }, options:cc()});
+}
+
+// ══════════════════════════════════════════════════════
+// COMBOS
+// ══════════════════════════════════════════════════════
+function renderCombos() {
+  const draws = getFiltered();
+  const n = draws.length||1;
+  const types = draws.reduce((a,d)=>{ const t=resultType(d.digits); a[t]=(a[t]||0)+1; return a; }, {});
+  const ad = types['all-diff']||0, db = types['double']||0, tr = types['triple']||0;
+
+  document.getElementById('type-cards').innerHTML = `
+    <div class="card" style="text-align:center;border-top:4px solid var(--teal);">
+      <div class="tc-num" style="font-family:'DM Serif Display',serif;font-size:32px;color:var(--teal);">${ad}</div>
+      <div class="tc-lbl">All-Different</div>
+      <div class="tc-sub">${(ad/n*100).toFixed(1)}% of draws<br>720 possible combos<br>Rambolito 6-way available</div>
+    </div>
+    <div class="card" style="text-align:center;border-top:4px solid var(--blue);">
+      <div class="tc-num" style="font-family:'DM Serif Display',serif;font-size:32px;color:var(--blue);">${db}</div>
+      <div class="tc-lbl">Double Digit</div>
+      <div class="tc-sub">${(db/n*100).toFixed(1)}% of draws<br>270 possible combos<br>Rambolito 3-way available</div>
+    </div>
+    <div class="card" style="text-align:center;border-top:4px solid var(--red);">
+      <div class="tc-num" style="font-family:'DM Serif Display',serif;font-size:32px;color:var(--red);">${tr}</div>
+      <div class="tc-lbl">Triple Digit</div>
+      <div class="tc-sub">${(tr/n*100).toFixed(1)}% of draws<br>10 possible combos<br>Straight only</div>
+    </div>
+  `;
+
+  const comboFreq = {};
+  draws.forEach(d => { comboFreq[d.result] = (comboFreq[d.result]||0)+1; });
+  const sorted = Object.entries(comboFreq).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('top-combos').innerHTML = sorted.slice(0,20).map(([k,v],i)=>
+    `<span class="combo-tag ${i<3?'hot':i<8?'warm':''}">${k}<span class="ct-cnt">${v}×</span></span>`
+  ).join('');
+
+  // Rambolito groups (sort digits)
+  const rMap = {};
+  draws.forEach(d => {
+    const key = [...d.digits].sort((a,b)=>a-b).join('');
+    rMap[key] = (rMap[key]||0)+1;
+  });
+  const rSorted = Object.entries(rMap).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('top-rambos').innerHTML = rSorted.slice(0,20).map(([k,v],i)=>
+    `<span class="combo-tag ${i<3?'hot':i<8?'warm':''}">${k}<span class="ct-cnt">${v}×</span></span>`
+  ).join('');
+
+  // Combo repeat distribution
+  const repeatDist = {};
+  Object.values(comboFreq).forEach(v => { repeatDist[v] = (repeatDist[v]||0)+1; });
+  const rKeys = Object.keys(repeatDist).map(Number).sort((a,b)=>a-b);
+  mkChart('c-combo-freq', {type:'bar', data:{
+    labels: rKeys.map(k=>k+'×'),
+    datasets:[{data:rKeys.map(k=>repeatDist[k]), backgroundColor:'rgba(184,134,11,.65)', borderRadius:5}]
+  }, options:cc()});
+  const neverSeen = 1000 - Object.keys(comboFreq).length;
+  document.getElementById('combo-freq-stats').textContent =
+    `${Object.keys(comboFreq).length} unique combinations seen. ${neverSeen} combinations (${neverSeen/10}%) have never appeared in this dataset. Most common combo: ${sorted[0]?.[0]} (${sorted[0]?.[1]} times).`;
+}
+
+// ══════════════════════════════════════════════════════
+// PATTERNS
+// ══════════════════════════════════════════════════════
+function renderPatterns() {
+  const draws = getFiltered();
+  const n = draws.length||1;
+  const sums = draws.map(d=>digitSum(d.digits));
+  const oddCounts = draws.map(d=>d.digits.filter(x=>x%2!==0).length);
+  const lowCounts = draws.map(d=>d.digits.filter(x=>x<=4).length);
+  const avgSum = (sums.reduce((a,b)=>a+b,0)/n).toFixed(1);
+  const avgOdd = (oddCounts.reduce((a,b)=>a+b,0)/n).toFixed(2);
+
+  document.getElementById('pat-metrics').innerHTML = `
+    <div class="metric gold"><div class="m-l">Avg Digit Sum</div><div class="m-v">${avgSum}</div><div class="m-s">Expected: ~13.5</div></div>
+    <div class="metric blue"><div class="m-l">Avg Odd Digits</div><div class="m-v">${avgOdd}</div><div class="m-s">Out of 3</div></div>
+    <div class="metric teal"><div class="m-l">Most Common Sum</div><div class="m-v">${(()=>{const m={};sums.forEach(s=>m[s]=(m[s]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1])[0]?.[0]??'—';})()}</div><div class="m-s">Highest frequency</div></div>
+    <div class="metric red"><div class="m-l">Draws Analyzed</div><div class="m-v">${n}</div><div class="m-s">${timeFilter==='all'?'All times':timeFilter}</div></div>
+  `;
+
+  // Sum dist
+  const sumBuckets = new Array(28).fill(0);
+  sums.forEach(s=>sumBuckets[Math.min(s,27)]++);
+  mkChart('c-sum', {type:'bar', data:{
+    labels:[...Array(28).keys()],
+    datasets:[{data:sumBuckets, backgroundColor:sumBuckets.map((_,i)=>
+      i<=8?'rgba(30,77,140,.65)':i<=18?'rgba(45,106,45,.65)':'rgba(192,57,43,.65)'
+    ), borderRadius:3}]
+  }, options:cc()});
+  const minS=Math.min(...sums), maxS=Math.max(...sums);
+  document.getElementById('sum-stats').textContent = `Range: ${minS}–${maxS} · Average: ${avgSum} · Mode: ${sumBuckets.indexOf(Math.max(...sumBuckets))} · Expected peak: 12–15`;
+
+  // Odd/even
+  const oe = [0,1,2,3].map(k=>oddCounts.filter(c=>c===k).length);
+  mkChart('c-oe', {type:'bar', data:{
+    labels:['0 odd (3 even)','1 odd','2 odd','3 odd (0 even)'],
+    datasets:[{data:oe, backgroundColor:['rgba(30,77,140,.7)','rgba(26,122,110,.7)','rgba(184,134,11,.7)','rgba(192,57,43,.7)'], borderRadius:5}]
+  }, options:cc()});
+  const mOE = oe.indexOf(Math.max(...oe));
+  const oeLabels=['0 odd','1 odd','2 odd','3 odd'];
+  document.getElementById('oe-stats').textContent = `Most common: ${oeLabels[mOE]} (${oe[mOE]} draws, ${(oe[mOE]/n*100).toFixed(1)}%). Expected: 1–2 odd digits most frequent.`;
+
+  // Low/high
+  const lh = [0,1,2,3].map(k=>lowCounts.filter(c=>c===k).length);
+  mkChart('c-lh', {type:'bar', data:{
+    labels:['0 low (3 high)','1 low','2 low','3 low (0 high)'],
+    datasets:[{data:lh, backgroundColor:'rgba(30,77,140,.6)', borderRadius:5}]
+  }, options:cc()});
+  const mLH = lh.indexOf(Math.max(...lh));
+  const lhLabels=['0-3','1-2','2-1','3-0'];
+  document.getElementById('lh-stats').textContent = `Most common low/high split: ${lhLabels[mLH]} (${lh[mLH]} draws). Low = digits 0–4, High = 5–9.`;
+
+  // Sum category
+  const cats = {low:0, mid:0, high:0};
+  sums.forEach(s=>{if(s<=9)cats.low++;else if(s<=18)cats.mid++;else cats.high++;});
+  mkChart('c-sumcat', {type:'doughnut', data:{
+    labels:['Low (0–9)','Mid (10–18)','High (19–27)'],
+    datasets:[{data:[cats.low,cats.mid,cats.high], backgroundColor:['rgba(30,77,140,.7)','rgba(45,106,45,.7)','rgba(192,57,43,.7)'], borderWidth:2, borderColor:'#fff'}]
+  }, options:{...cc(), plugins:{legend:{display:true, labels:{color:'#4a4540',font:{size:11},boxWidth:12}}}}});
+  document.getElementById('sumcat-stats').textContent = `Low sum: ${cats.low} draws · Mid: ${cats.mid} · High: ${cats.high}. By probability theory, mid-range sums are most expected.`;
+
+  // Sum mod 10
+  const modB = new Array(10).fill(0);
+  sums.forEach(s=>modB[s%10]++);
+  mkChart('c-summod', {type:'bar', data:{
+    labels:[0,1,2,3,4,5,6,7,8,9],
+    datasets:[{data:modB, backgroundColor:'rgba(184,134,11,.65)', borderRadius:4}]
+  }, options:cc()});
+}
+
+// ══════════════════════════════════════════════════════
+// GAPS
+// ══════════════════════════════════════════════════════
+function renderGaps() {
+  const draws = getFiltered();
+  const n = draws.length;
+
+  function gapCells(lastSeen, totalN, expGap) {
+    return [0,1,2,3,4,5,6,7,8,9].map(d=>{
+      const gap = lastSeen[d] === -1 ? totalN : (totalN - 1 - lastSeen[d]);
+      const cls = gap === 0 ? 'rec' : gap > expGap * 1.5 ? 'over' : '';
+      return `<div class="gap-cell ${cls}"><div class="gc-n">${d}</div><div class="gc-g">${gap===0?'latest':`${gap} ago`}</div></div>`;
+    }).join('');
+  }
+
+  // Overall (any position)
+  const overallLast = new Array(10).fill(-1);
+  draws.forEach((d,i)=>d.digits.forEach(x=>{ overallLast[x]=i; }));
+  document.getElementById('gap-overall').innerHTML = gapCells(overallLast, n, n*10/30);
+
+  // Per position
+  [0,1,2].forEach((pos,pi)=>{
+    const ls = new Array(10).fill(-1);
+    draws.forEach((d,i)=>{ ls[d.digits[pos]]=i; });
+    document.getElementById('gap-p'+(pi+1)).innerHTML = gapCells(ls, n, n/10);
+  });
+
+  // Avg gap per digit
+  const appearances = Array.from({length:10},()=>[]);
+  draws.forEach((d,i)=>d.digits.forEach(x=>appearances[x].push(i)));
+  const avgGaps = appearances.map(arr=>{
+    if(arr.length<2)return 0;
+    let t=0;for(let i=1;i<arr.length;i++)t+=arr[i]-arr[i-1];
+    return +(t/(arr.length-1)).toFixed(1);
+  });
+  const expGap = (n*3/10/3).toFixed(1); // expected gap in overall terms
+  mkChart('c-gap-avg', {type:'bar', data:{
+    labels:[0,1,2,3,4,5,6,7,8,9],
+    datasets:[
+      {label:'Avg gap (draws)',data:avgGaps,backgroundColor:'rgba(184,134,11,.65)',borderRadius:4},
+      {label:'Expected',data:[0,1,2,3,4,5,6,7,8,9].map(()=>+expGap),type:'line',borderColor:'var(--red)',borderWidth:1.5,pointRadius:0,borderDash:[5,4]}
+    ]
+  }, options:{...cc(), plugins:{legend:{display:true, labels:{color:'#4a4540',font:{size:11},boxWidth:12}}}}});
+}
+
+// ══════════════════════════════════════════════════════
+// PAIRS
+// ══════════════════════════════════════════════════════
+function renderPairs() {
+  const draws = getFiltered();
+  // Any-position pairs
+  const pmap = {};
+  draws.forEach(d=>{
+    const dg=d.digits;
+    for(let i=0;i<dg.length;i++) for(let j=i+1;j<dg.length;j++){
+      const k=`${dg[i]}-${dg[j]}`; pmap[k]=(pmap[k]||0)+1;
+    }
+  });
+  const topP = Object.entries(pmap).sort((a,b)=>b[1]-a[1]).slice(0,25);
+  document.getElementById('pair-any').innerHTML = topP.map(([k,v],i)=>
+    `<span class="combo-tag ${i<3?'hot':i<8?'warm':''}">${k}<span class="ct-cnt">${v}×</span></span>`
+  ).join('');
+
+  // Transition chart P1→P2
+  const trans = Array.from({length:10},()=>new Array(10).fill(0));
+  draws.forEach(d=>trans[d.digits[0]][d.digits[1]]++);
+  const labels=[0,1,2,3,4,5,6,7,8,9];
+  const topTrans = labels.map(from=>{ const m=Math.max(...trans[from]); const to=trans[from].indexOf(m); return{from,to,cnt:m}; });
+  mkChart('c-transition', {type:'bar', data:{
+    labels:labels.map(d=>'P1='+d),
+    datasets:[{label:'Most common P2',data:topTrans.map(t=>t.cnt), backgroundColor:'rgba(26,122,110,.65)', borderRadius:4}]
+  }, options:{...cc(), plugins:{legend:{display:false}}}});
+
+  // Pair heatmap (10×10 scatter as grouped bar)
+  // Build 10 datasets, one per "first digit"
+  const COLORS10=['#c0392b','#e8890c','#b8860b','#2d6a2d','#1a7a6e','#1e4d8c','#6b21a8','#0e7490','#9f1239','#374151'];
+  const pairData = Array.from({length:10},(_,a)=>Array.from({length:10},(_,b)=>trans[a][b]+( trans[b]?.[a]||0)));
+  mkChart('c-pair-heat', {type:'bar', data:{
+    labels:[0,1,2,3,4,5,6,7,8,9],
+    datasets: Array.from({length:10},(_,a)=>({
+      label:`Digit ${a}`,
+      data:pairData[a],
+      backgroundColor:COLORS10[a]+'99',
+      borderRadius:2,
+      barThickness:8
+    }))
+  }, options:{...cc(), plugins:{legend:{display:true, labels:{color:'#4a4540',font:{size:9},boxWidth:8,padding:4}}},scales:{
+    x:{stacked:false, ticks:{color:'#8a8278',font:{size:10}}, grid:{color:'rgba(26,22,18,.06)'}},
+    y:{ticks:{color:'#8a8278',font:{size:10}}, grid:{color:'rgba(26,22,18,.06)'}}
+  }}});
+}
+
+// ══════════════════════════════════════════════════════
+// QUICK PICK
+// ══════════════════════════════════════════════════════
+function renderPick() { generatePick(); }
+function generatePick() {
+  const d = rPick3();
+  document.getElementById('pd1').textContent = d[0];
+  document.getElementById('pd2').textContent = d[1];
+  document.getElementById('pd3').textContent = d[2];
+  const type = resultType(d);
+  const sum = digitSum(d);
+  const info = {
+    'triple': `Triple (${d[0]}-${d[0]}-${d[0]}) · Straight only · Sum: ${sum}`,
+    'double': `Double · Rambolito 3-way available · Sum: ${sum}`,
+    'all-diff': `All-Different · Rambolito 6-way available · Sum: ${sum}`
+  };
+  document.getElementById('pick-type-info').innerHTML = `<span class="tag ${type==='triple'?'red':type==='double'?'blue':'teal'}">${info[type]}</span>`;
+  window._lp = { digits: d, result: d.join(''), date: new Date().toISOString().slice(0,10) };
+}
+function genMulti() {
+  let html = '<p style="font-size:11px;color:var(--ink3);margin-bottom:8px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">5 Quick Sets</p>';
+  for(let i=0;i<5;i++){
+    const d=rPick3(), t=resultType(d);
+    html += `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink3);width:16px;">${i+1}</span>
+      <strong style="font-family:'DM Mono',monospace;font-size:18px;letter-spacing:4px;">${d.join('')}</strong>
+      <span class="tag ${t==='triple'?'red':t==='double'?'blue':'teal'}" style="margin-left:auto;">${t}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink3);">∑${digitSum(d)}</span>
+    </div>`;
+  }
+  document.getElementById('multi-out').innerHTML = html;
+}
+function savePick() {
+  if(!window._lp)return;
+  savedPicks.unshift({...window._lp});
+  renderSaved();
+}
+function clearSaved() { savedPicks=[]; document.getElementById('saved-out').innerHTML=''; }
+function renderSaved() {
+  const el = document.getElementById('saved-out');
+  if(!savedPicks.length){el.innerHTML='';return;}
+  el.innerHTML = `<p style="font-size:11px;color:var(--ink3);margin:10px 0 6px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;">Saved (session only)</p>` +
+    savedPicks.slice(0,10).map(p=>`<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+      <span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--ink3);min-width:75px;">${p.date}</span>
+      <strong style="font-family:'DM Mono',monospace;font-size:18px;letter-spacing:4px;">${p.result}</strong>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════════════════
+// ADD RESULT
+// ══════════════════════════════════════════════════════
+function addResult() {
+  const date = document.getElementById('add-date').value;
+  const time = document.getElementById('add-time').value;
+  const d1 = parseInt(document.getElementById('d1').value);
+  const d2 = parseInt(document.getElementById('d2').value);
+  const d3 = parseInt(document.getElementById('d3').value);
+  const msg = document.getElementById('add-msg');
+  msg.innerHTML=''; document.getElementById('add-prev').innerHTML='';
+  if(!date){msg.innerHTML='<div class="alert err">Please select a draw date.</div>';return;}
+  if([d1,d2,d3].some(isNaN)||[d1,d2,d3].some(n=>n<0||n>9)){msg.innerHTML='<div class="alert err">Each digit must be 0–9.</div>';return;}
+  const digits=[d1,d2,d3];
+  const draws = getDraws();
+  if(draws.some(d=>d.date===date&&d.time===time)){
+    if(!confirm(`A result for ${date} ${time} already exists. Add anyway?`))return;
+  }
+  draws.push({date,time,digits,result:digits.join('')});
+  draws.sort((a,b)=>a.date.localeCompare(b.date)||(a.time==='11AM'?-1:a.time==='4PM'?0:1));
+  saveDraws(draws);
+  msg.innerHTML=`<div class="alert ok">✓ Added: ${digits.join('')} (${time}) on ${date}</div>`;
+  document.getElementById('add-prev').innerHTML=`
+    <div style="display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px;background:var(--bg);border-radius:var(--r);border:1px solid var(--border);">
+      <div style="font-family:'DM Serif Display',serif;font-size:36px;letter-spacing:8px;">${digits.join('')}</div>
+      <div><span class="tag ${resultType(digits)==='triple'?'red':resultType(digits)==='double'?'blue':'teal'}">${resultType(digits)}</span> · Sum: ${digitSum(digits)}</div>
+    </div>`;
+  ['d1','d2','d3'].forEach(id=>{document.getElementById(id).value='';});
+  updateCounts();
+}
+function importCSV() {
+  const text = document.getElementById('csv-in').value.trim();
+  const msg = document.getElementById('csv-msg');
+  if(!text){msg.innerHTML='<div class="alert err">Please paste CSV data.</div>';return;}
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  let added=0, errors=0;
+  const draws = getDraws();
+  lines.forEach(line=>{
+    const p = line.split(',').map(s=>s.trim());
+    if(p.length<3){errors++;return;}
+    const date=p[0];
+    let time, digits;
+    if(p.length===3){
+      time=p[1]; const r=p[2].replace(/\s/g,'');
+      if(r.length!==3){errors++;return;}
+      digits=r.split('').map(Number);
+    } else if(p.length>=5){
+      time=p[1]; digits=[Number(p[2]),Number(p[3]),Number(p[4])];
+    } else {errors++;return;}
+    if(!['11AM','4PM','9PM'].includes(time)){errors++;return;}
+    if(digits.some(isNaN)||digits.some(n=>n<0||n>9)){errors++;return;}
+    draws.push({date,time,digits,result:digits.join('')});
+    added++;
+  });
+  draws.sort((a,b)=>a.date.localeCompare(b.date));
+  saveDraws(draws);
+  msg.innerHTML=`<div class="alert ok">✓ Imported ${added} draw${added!==1?'s':''}${errors?` · ${errors} lines skipped`:''}</div>`;
+  document.getElementById('csv-in').value='';
+  updateCounts();
+}
+
+// ══════════════════════════════════════════════════════
+// HISTORY
+// ══════════════════════════════════════════════════════
+function renderHistory() {
+  const draws = getDraws();
+  const q = (document.getElementById('hist-search')?.value||'').trim();
+  const tf = document.getElementById('hist-time-filter')?.value||'all';
+  let filtered = [...draws].reverse();
+  if(tf!=='all') filtered=filtered.filter(d=>d.time===tf);
+  if(q) {
+    const qs=q.replace(/\s/g,'');
+    filtered=filtered.filter(d=>d.result.includes(qs)||d.digits.some(x=>String(x)===qs));
+  }
+  document.getElementById('hist-sub').textContent=`${filtered.length} of ${draws.length} draws · ${timeFilter==='all'?'All draw times':timeFilter}`;
+  const start=histPage*PER_PAGE;
+  const page=filtered.slice(start,start+PER_PAGE);
+  const TYPE_LABELS={'all-diff':'All-Diff','double':'Double','triple':'Triple'};
+  const TYPE_COLS={'all-diff':'teal','double':'blue','triple':'red'};
+  document.getElementById('hist-body').innerHTML=page.map(d=>{
+    const t=resultType(d.digits);
+    return `<tr>
+      <td>${d.date}</td>
+      <td><span class="tag ${d.time==='11AM'?'red':d.time==='4PM'?'gold':'blue'}">${d.time}</span></td>
+      <td style="font-size:20px;font-family:'DM Serif Display',serif;letter-spacing:4px;">${d.result}</td>
+      <td><span class="tag ${TYPE_COLS[t]}">${TYPE_LABELS[t]}</span></td>
+      <td>${digitSum(d.digits)}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;">${d.digits.filter(x=>x%2!==0).length}O/${d.digits.filter(x=>x%2===0).length}E</td>
+    </tr>`;
+  }).join('');
+  const total=Math.ceil(filtered.length/PER_PAGE);
+  let pg='';
+  if(histPage>0)pg+=`<button class="btn ghost" onclick="histPage--;renderHistory()">← Prev</button>`;
+  pg+=`<span style="font-size:12px;color:var(--ink3);padding:8px 0;">Page ${histPage+1} of ${Math.max(1,total)}</span>`;
+  if(histPage<total-1)pg+=`<button class="btn ghost" onclick="histPage++;renderHistory()">Next →</button>`;
+  document.getElementById('hist-pager').innerHTML=pg;
+}
+function clearHistory() {
+  if(!confirm('Clear ALL Swertres draw history? This cannot be undone.'))return;
+  try{localStorage.removeItem('sw_draws_v1');}catch(e){}
+  histPage=0; renderPage(); updateCounts();
+}
+function exportCSV() {
+  const draws=getDraws();
+  const rows=['date,time,d1,d2,d3,result,type,sum',...draws.map(d=>`${d.date},${d.time},${d.digits[0]},${d.digits[1]},${d.digits[2]},${d.result},${resultType(d.digits)},${digitSum(d.digits)}`)];
+  const blob=new Blob([rows.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`swertres-draws-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+document.getElementById('add-date').value = new Date().toISOString().slice(0, 10);
+updateCounts();
+renderOverview();
+</script>
+</body>
+</html>
